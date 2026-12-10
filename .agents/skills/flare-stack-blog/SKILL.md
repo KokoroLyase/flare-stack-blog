@@ -64,27 +64,28 @@ Pinning a Post takes effect at once, without publishing. Never run site-wide ope
 
 ## Moments
 
-A Moment is a short public entry with no title, draft or history: every post or save is public at once, and there is no unpublish, only delete. It holds text of at most 1000 characters (web addresses become links) and either up to 50 images or one video, never both and never nothing. The document gives the exact fields and how a video is stated.
+A Moment is a short public entry with no title, draft or history: every post or save is public at once, and there is no unpublish, only delete. It holds text of at most 1000 characters (web addresses become links) and one ordered list of attachments, images and videos mixed in any order: at most 50, of them at most 9 videos, and never nothing at all. The document gives the exact fields and how a video is stated.
 
-- **Images are Media first.** Upload each file as Media, then write the paths the uploads answer, in display order. A path no Media has answers 400.
-- **Confirm before posting.** The text and images go live as sent: confirm them with the human unless they gave them or delegated the wording. Delete only when asked.
-- **Read right before each save, send only what changes, and send the `saveToken` you read.** Swapping images for a video, or back, takes both fields in one save, as the document describes. A 409 Edit Conflict follows [Conflicts](#conflicts) as a Post's does.
+- **Images are Media first.** Upload each file as Media, then put the paths the uploads answer in the list where they belong. A path no Media has answers 400.
+- **Confirm before posting.** The text and attachments go live as sent: confirm them with the human unless they gave them or delegated the wording. Delete only when asked.
+- **Read right before each save, send only what changes, and send the `saveToken` you read.** The attachments are written as one list that replaces the whole one: to add, remove or move one, send the full list as read, changed, each item written back as the read operation says. Leave the list out to change only the text. A 409 Edit Conflict follows [Conflicts](#conflicts) as a Post's does.
 - After a write, fetch the Moment's public page on the site origin and confirm it shows, retrying as for a Post.
 
 ## Site settings
 
-Only when the human asks for exactly that: which Theme the site wears and that Theme's options, the banner, the avatar, the hue, the brand mark and the tagline, the navigation links, and the other values of the Site Config. The notification settings sit beside them and hold secrets, and their test sends deliver real messages: leave those alone unless they are what was asked.
+Only when the human asks for exactly that: which Theme the site wears and that Theme's options, the banner, the avatar, the hue, the brand mark and the tagline, the navigation links, the Footer Notes, and the other values of the Site Config. The notification settings sit beside them and hold secrets, and their test sends deliver real messages: leave those alone unless they are what was asked.
 
 - **There is no draft.** A save is live at once, on every public page, for every visitor. Say what will change and confirm it with the human before saving, unless they gave the exact value.
 - **A save replaces all of what it names.** Whatever the save leaves out goes back to its default, the Theme, its options and the navigation with it. Read the settings right before the save, make only the asked change in what you read, and send all of it back together with the revision that read carried, as the document describes. Never build the save from memory or from an earlier read.
 - **Keep what you were not asked to change, and what you do not recognise.** The settings hold the options of the Themes that are not selected, and a newer blog may have added values this Skill has never seen: send them back as read.
-- **An image is uploaded first.** A banner, an avatar or an icon goes in through the upload the document lists for site images; write the path that upload answers.
+- **An image is uploaded first.** A banner, an avatar or an icon goes in through the upload the document lists for site images; write the path that upload answers. A Footer Note's icon goes under `footer/` with a name no other file has, so it replaces no other note's icon.
+- **Footer Notes are plain text.** The footer of every public page shows them in order, whatever the Theme: the copyright line, a filing number, a licence statement, at most five, each with an optional http(s) link and icon. A text takes `{year}` and `{author}` and no other templating, HTML or Markdown. Left out of a save, they return to the copyright line alone; an empty list shows none. A filing number is a legal requirement for the site that shows it: change or remove one only when asked for exactly that.
 - **A 409 means nothing was written.** The Admin edits the same settings in the browser. Read again, re-apply your one change to the new read, and ask the human first when what they saved touches what you are changing. After a second 409 in a row, stop and ask.
 - **Check the public site.** Fetch the home page, and for a Theme or the navigation one more page, and confirm the change shows, retrying as for a Post. Markup shows that a Theme or a link is in place, not how it looks: after a change of Theme, the banner or the hue, ask the human to look at the site.
 
 ## Update this Skill
 
-This copy is revision 1 of the Skill. A blog's description states the revision it serves and the address of its zip. The Skill gains rules as the blog gains abilities, so a copy with a lower revision than the blog's lacks the rules for some of what that blog can do.
+This copy is revision 2 of the Skill. A blog's description states the revision it serves and the address of its zip. The Skill gains rules as the blog gains abilities, so a copy with a lower revision than the blog's lacks the rules for some of what that blog can do.
 
 - **The blog's revision is higher**: tell the human both revisions and ask whether to update this copy now. Ask once in a conversation.
 - **It is the same or lower, or the description states none**: carry on. A newer copy serves an older blog.

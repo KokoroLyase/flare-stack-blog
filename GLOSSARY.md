@@ -21,7 +21,7 @@ The published state of a **Post** that the public site reads for listing, detail
 _Avoid_: publicContentJson, rendered content, cached content, live version, working copy
 
 **Post Revision**:
-A snapshot of the **Post** the **Admin** is editing, taken when publishing or immediately before restoring another **Post Revision**. Inspecting one shows that snapshot in the editor without changing the **Post** until restore. Autosave does not create one.
+A snapshot of the **Post** the **Admin** is editing, taken when publishing or immediately before restoring another **Post Revision**. Inspecting one shows that snapshot in the editor without changing the **Post** until restore. Autosave does not create one. A **Post** keeps its 20 newest.
 _Avoid_: Version, history item, backup, auto snapshot
 
 **Tag**:
@@ -73,7 +73,7 @@ The web address of a video file that the reader's browser plays itself, kept wit
 _Avoid_: Self-hosted video, uploaded video, external video, video link, 自托管视频, 上传的视频, 外链视频
 
 **Moment**:
-A short, untitled piece the **Admin** shares on the public Moments page: text, with either images or one **Video Embed**. It is public as soon as it is posted; editing or deleting it takes effect at once, and no history of it is kept. 中文叫「动态」.
+A short, untitled piece the **Admin** shares on the public Moments page: text, with images and **Video Embeds** in an order the Admin chooses. It is public as soon as it is posted; editing or deleting it takes effect at once, and no history of it is kept. 中文叫「动态」.
 _Avoid_: Status, tweet, note, memo, microblog, short post, 说说, 微博
 
 **Friend Link**:
@@ -99,6 +99,10 @@ _Avoid_: Layout, template, frame
 **Theme Recipe**:
 The choices a **Theme** makes among the forms that shared content parts offer, such as a card or a row for a **Post** in a list.
 _Avoid_: Preset, variant set, component override
+
+**Footer Note**:
+A line of text in **Site Config**, with an optional link and icon, that the footer of every public page shows whatever the **Theme**, such as a filing number or a licence statement.
+_Avoid_: 备案号, footer text, small print, 页脚声明, 底部信息
 
 **Colour Scheme**:
 Whether pages are shown light or dark. Each visitor chooses it or follows their system; it is independent of the **Theme**.
@@ -180,7 +184,7 @@ _Avoid_: New commit, fork update
 - Deleting a **Category** is allowed. **Posts** that had it become uncategorized. Deleting a **Tag** removes its Post associations.
 - A **Category** is identified by a unique name. **Category** names, **Tag** names and **Post** slugs are unique ignoring case (ß, ẞ and ss are one) and Unicode compatibility forms (fullwidth letters, no-break spaces), and ignoring characters that show nothing, such as a variation selector after an emoji; they are stored as written. Names, slugs and titles hold no control or format characters; summaries hold none besides tab and line breaks. A **Post** slug is never `pinned` or `popular` (the public API's list paths), in any case, and never holds `^`, which the public page cannot open.
 - The public site can list **Published Posts** by **Category**, and can apply a **Category** filter and a **Tag** filter together.
-- A **Post** can have zero or more **Post Revisions**.
+- A **Post** has at most 20 **Post Revisions**. Taking one more, on publishing, restoring or discarding, drops the oldest.
 - A **Post** or a **Moment** can have zero or more **Comment Threads**.
 - A **Post** can reference zero or more **Media** items.
 - A **Post** has zero or one **Post Cover**.
@@ -214,7 +218,7 @@ _Avoid_: New commit, fork update
 - A **Reply** notifies the author of the targeted **Comment**, not the rest of the **Comment Thread**. A new root **Comment** by a non-**Admin** notifies the **Admin**.
 - A **Reply** belongs to exactly one **Comment Thread**.
 - A **Post** body can show **Media** by its path, alone or on the blog's own address, only while that **Media** exists; an image a draft already showed by that path before its **Media** was gone may stay. The same path on another address is an external image.
-- A **Media** item cannot be deleted from the media library while it appears in the editable **Post**, in a **Public Content Snapshot**, in a **Post Revision** or in a **Moment**, so restoring a **Post Revision** never brings back a deleted image. Deleting the **Post Revision** releases it.
+- A **Media** item cannot be deleted from the media library while it appears in the editable **Post**, in a **Public Content Snapshot**, in a **Post Revision** or in a **Moment**, so restoring a **Post Revision** never brings back a deleted image. Deleting the **Post Revision** releases it. A **Media** item that only **Post Revisions** use can be deleted together with those **Post Revisions**, once the **Admin** has been told how many; deleting every unused **Media** item at once leaves it alone.
 - A **Post** body can contain zero or more **Video Embeds**.
 - A Bilibili or YouTube **Video Embed** can only name a video on that site. A **Direct Video** can be at any HTTPS address.
 - A **Direct Video** whose file is no longer served stays in the **Post** and fails to play; the CMS neither prevents nor reports it.
@@ -222,7 +226,7 @@ _Avoid_: New commit, fork update
 - The title and poster of a **Direct Video** are read once, when it is embedded, and kept on the **Video Embed**; the Admin may change them. Readers never wait on the page or host they came from.
 - A **Moment** is not a **Post**. It has no title, slug, summary, **Category**, **Tags**, **Post Cover**, draft, **Public Content Snapshot** or **Post Revision**. Readers comment on it as on a **Published Post**.
 - Deleting a **Moment** deletes its **Comments** with it; no placeholders remain.
-- A **Moment** has text of at most 1000 characters, and either up to 50 images, which are **Media**, or one **Video Embed**, never both. It is never empty.
+- A **Moment** has text of at most 1000 characters and up to 50 attachments in the order the **Admin** chose, each an image, which is **Media**, or a **Video Embed**; at most 9 of them are videos. It is never empty. Readers see the attachments as one grid in that order, and a video plays in the lightbox a tile opens, or in place when it is the only attachment.
 - A **Moment** keeps the time it was posted; editing it does not change that time.
 - The public navigation and the home sidebar show **Moments** only once at least one exists; the **Admin** always sees the Moments page, to post the first one. The home sidebar shows the latest three.
 - Only an **Admin**, in the admin's own session or with an **API Key**, posts, edits or deletes a **Moment**.
@@ -234,6 +238,7 @@ _Avoid_: New commit, fork update
 - **System Config** contains **Site Config**.
 - **System Config** may include one **Webhook Endpoint**.
 - Public blog pages consume **Site Config** when rendering.
+- The copyright line is a **Footer Note** that **Site Config** starts with; the **Admin** may change or remove it like any other.
 - A **Notification Event** can be delivered through email or a **Webhook Endpoint** according to **System Config**.
 - A **Notification Event** does not include the email recipient.
 - A **Notification Event** for a **Comment** links to that **Comment** on the public page of its **Post** or **Moment**. Where it names a **Post** by its title, it names a **Moment** by the start of its text.
