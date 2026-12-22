@@ -11,7 +11,7 @@ import {
 } from "@/features/media/media.schema";
 import { momentHeading } from "@/features/moments/utils/moment-heading";
 import { getImageDimensions } from "@/features/media/utils/image-dimensions";
-import { matchesDeclaredImageType } from "@/features/media/utils/image-signature";
+import { sniffImageType } from "@/features/media/utils/image-signature";
 import {
   cleanMediaName,
   getContentTypeFromKey,
@@ -34,14 +34,27 @@ function mediaInvalid(detail: MediaInvalidDetail) {
   return err({ reason: "MEDIA_INVALID" as const, detail });
 }
 
+/**
+ * The file as the image its bytes are, or null when they are no accepted
+ * image type. A real image under another type's name and content type (a
+ * JPEG a clipboard tool left called `.png`) comes back renamed and retyped,
+ * so the stored key, the served content type and the Media record all agree
+ * with the bytes.
+ */
+function asActualImage(file: File, buffer: ArrayBuffer): File | null {
+  const type = sniffImageType(buffer);
+  if (!type) return null;
+  if (isSameImageType(type, file.type)) return file;
+  return new File([buffer], importedMediaName(file.name, type), { type });
+}
+
 export async function upload(
   context: DbContext & { executionCtx: ExecutionContext },
   input: { file: File },
 ) {
-  const { file } = input;
-
-  const buffer = await file.arrayBuffer();
-  if (!matchesDeclaredImageType(buffer, file.type)) {
+  const buffer = await input.file.arrayBuffer();
+  const file = asActualImage(input.file, buffer);
+  if (!file) {
     return mediaInvalid("TYPE_MISMATCH");
   }
   const dimensions = getImageDimensions(buffer);
@@ -211,22 +224,24 @@ export async function replaceImage(
   }
 
   const buffer = await input.file.arrayBuffer();
-  if (!matchesDeclaredImageType(buffer, input.file.type)) {
+  const file = asActualImage(input.file, buffer);
+  if (!file) {
     return mediaInvalid("TYPE_MISMATCH");
   }
-  if (!isSameImageType(input.file.type, existing.mimeType)) {
+  if (!isSameImageType(file.type, existing.mimeType)) {
     return mediaInvalid("TYPE_CHANGED");
   }
   const dimensions = getImageDimensions(buffer);
-  await Storage.putToR2(context.env, input.file, input.key);
+  await Storage.putToR2(context.env, file, input.key);
   // Only the Media record's own address changes, so a page that already
   // shows it (the media library) loads the new file instead of its copy.
   const url = `${getOriginalImageUrl(input.key)}?v=${Date.now()}`;
   const updated = await MediaRepo.updateMediaFile(context.db, input.key, {
     url,
-    fileName: cleanMediaName(input.file.name) || existing.fileName,
-    mimeType: input.file.type || existing.mimeType,
-    sizeInBytes: input.file.size,
+    fileName:
+      (input.file.name && cleanMediaName(file.name)) || existing.fileName,
+    mimeType: file.type || existing.mimeType,
+    sizeInBytes: file.size,
     width: dimensions?.width,
     height: dimensions?.height,
   });
@@ -282,6 +297,7 @@ export async function importFromUrl(
   const response = fetched.data;
 
   if (!response.ok) {
+    await response.discardBody();
     return err({ reason: "MEDIA_IMPORT_FAILED" });
   }
 
@@ -290,15 +306,26 @@ export async function importFromUrl(
     .trim()
     .toLowerCase();
   if (!ACCEPTED_IMAGE_TYPES.includes(mime)) {
+    await response.discardBody();
     return mediaInvalid("TYPE_UNRECOGNIZED");
   }
 
-  const buffer = await response.arrayBuffer();
+  const body = await response.readBody(MAX_FILE_SIZE);
+  if (body.error) {
+    const { reason } = body.error;
+    switch (reason) {
+      case "TOO_LARGE":
+        return mediaInvalid("TOO_LARGE");
+      case "UNREACHABLE":
+        return err({ reason: "MEDIA_IMPORT_FAILED" });
+      default:
+        reason satisfies never;
+        return err({ reason: "MEDIA_IMPORT_FAILED" });
+    }
+  }
+  const buffer = body.data;
   if (buffer.byteLength === 0) {
     return mediaInvalid("EMPTY");
-  }
-  if (buffer.byteLength > MAX_FILE_SIZE) {
-    return mediaInvalid("TOO_LARGE");
   }
 
   const file = new File(
